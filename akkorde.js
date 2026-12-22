@@ -332,3 +332,27 @@ function bildKopieren(svg, dateiname, knopf) {
 function akkordSpeichern(name) { bildSpeichern(akkordSvg(name), "Akkord-" + name + ".png"); }
 function akkordTeilen(name) { bildTeilen(akkordSvg(name), "Akkord-" + name + ".png", "Akkord " + name); }
 function akkordKopieren(name, knopf) { bildKopieren(akkordSvg(name), "Akkord-" + name + ".png", knopf); }
+
+// Mehrere SVG-Bilder zu einem zusammensetzen (Auswahl in den Übersichten): der Reihe nach, so viele nebeneinander wie Platz
+// haben (vier Akkorde bzw. drei CAGED-Formen). Ein Bild, weil die Browser nur eines auf einmal in die Zwischenablage lassen.
+function bilderZusammen(svgs) {
+    var platz = 920, luecke = 16, x = 0, y = 0, hoch = 0, breite = 0, teile = [];
+    svgs.forEach(function (svg) {
+        var b = +/ width="([\d.]+)"/.exec(svg)[1], h = +/ height="([\d.]+)"/.exec(svg)[1];
+        if (x && x + b > platz) { x = 0; y += hoch + luecke; hoch = 0; }
+        teile.push(svg.replace("<svg ", '<svg x="' + x + '" y="' + y + '" '));
+        breite = Math.max(breite, x + b); hoch = Math.max(hoch, h); x += b + luecke;
+    });
+    var hoehe = y + hoch;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + breite + " " + hoehe + '" width="' + breite + '" height="' + hoehe + '">' +
+        '<rect width="' + breite + '" height="' + hoehe + '" fill="' + FARBE.papier + '"/>' + teile.join("") + "</svg>";
+}
+
+// iReal Pro: Playalong mit den Akkorden, je ein Takt, auf ganze Viertakter aufgefüllt (gleich wie auf den Arbeitsblättern
+// von caged.marcscheidegger.ch). Tonart = erster Akkord.
+function akkordeIreal(namen) {
+    var takte = namen.map(function (n) { return n.replace(/m/, "-"); }), erster = /^([A-G][#b]?)(m?)/.exec(namen[0]);
+    while (takte.length % 4) takte.push("x");
+    return "irealbook://" + [namen.length <= 8 ? namen.join(" ") : "Akkorde der 1. Lage", "Scheidegger Marc", "Pop",
+        erster[1] + (erster[2] ? "-" : ""), "", "T44{" + takte.join(" |") + " }"].map(encodeURIComponent).join("=");
+}

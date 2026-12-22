@@ -31,6 +31,7 @@ Akkordtöne blau (Grundton mit Ring), zuschaltbar Pentatonik (hellblau) sowie Le
 Moll wahlweise ab Moll-Grundton (1 b3 5) oder mit Dur-Zahlen (Grundton = 6). Die Einstellungen merkt sich der Browser.
 „Alle Formen“ zeigt alle Formen einer Tonart nach Lage sortiert (Vorauswahl: der gewürfelte Akkord), dazu die verbundenen Fingersätze D–C–A und A–G–E (Moll: Dm–Am, Am–Em): Pentatonik mit Finger 1 und 3 diagonal durch die Formen, bei 1–2–3 (Moll b3–4–5) rutscht Finger 3 zur Terz hinauf;
 jede Form lässt sich kopieren oder als PNG speichern, alle zusammen als A4-PDF.
+In beiden Übersichten lassen sich mehrere Bilder auswählen und zusammen als ein Bild kopieren (`$auswahl` in `zufall.js`); bei den Akkorden der 1. Lage auch als Playalong für iReal Pro.
 Stammton- und Chromatik-Würfel ziehen je 5 Töne. Nach dem Würfeln ist zuerst nichts zu sehen: Mit „Namen zeigen“
 oder „Noten zeigen“ deckt man auf, was man zuerst sehen will (Noten lesen bzw. Töne notieren üben). Notenbild (`noten.js`):
 Violinschlüssel mit kleiner 8, wie in der Gitarrenliteratur eine Oktave höher notiert, eine Zeile mit 5 ganzen Noten

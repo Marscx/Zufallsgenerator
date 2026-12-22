@@ -132,6 +132,20 @@ body {
 .alle-griff .btn { margin-top: 8px; font-size: .82rem; padding: 5px 12px; }
 #alleAkkordeButton { margin-left: 6px; }
 
+/* Auswahl in den Übersichten: Knopf je Karte, Leiste bleibt am unteren Bildschirmrand, solange die Übersicht sichtbar ist */
+.alle-griff > svg { cursor: pointer; }
+.alle-griff .btn { white-space: nowrap; }
+.gewaehlt > svg { box-shadow: 0 0 0 3px #2f6fde; }
+.gewaehlt .waehlen { background: #2f6fde; border-color: #2f6fde; color: #fff; }
+.auswahl {
+    position: sticky; bottom: 12px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+    width: fit-content; max-width: 100%; margin: 16px auto 0; padding: 10px 14px; background: #0b1220; color: #fff; box-shadow: 0 4px 18px rgba(0, 0, 0, .35);
+}
+.auswahl[hidden], .auswahl [hidden] { display: none; }
+.auswahl span { font-weight: 600; margin-right: 4px; }
+.auswahl .btn { margin: 0; padding: 7px 14px; font-size: .9rem; text-decoration: none; }
+.auswahl .btn-ghost { color: #fff; border-color: #5a6785; }
+
 /* CAGED: Töne stufenweise einblenden, Legende */
 .stufen { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .stufe {

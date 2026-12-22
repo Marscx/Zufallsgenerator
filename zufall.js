@@ -534,6 +534,56 @@ $("#zeigImg2").on("click", function(){
     if ($("#imgCaged").data("caged")) $("#imgCaged").fadeIn(600);
 });
 
+// ---------- Auswahl in den Übersichten: mehrere Bilder zusammen kopieren ----------
+// Reihenfolge im Bild = Reihenfolge des Antippens (die Nummer steht auf dem Knopf). raster: Behälter der Karten,
+// wort: ["Akkord", "Akkorde"], datei: Name fürs Speichern, ireal: aus den Schlüsseln einen Link machen (oder weglassen).
+function $auswahl(raster, wort, datei, ireal) {
+    var wahl = [], karten = {};   // Schlüssel (Akkord- bzw. Formname) → { svg, $karte, $knopf }
+    var $leiste = $('<div class="auswahl" role="toolbar" hidden><span aria-live="polite"></span>' +
+        '<button type="button" class="btn" data-a="kopieren">Kopieren</button>' +
+        '<button type="button" class="btn btn-ghost" data-a="teilen" hidden>Teilen</button>' +
+        (ireal ? '<a class="btn btn-ghost" href="#" title="Playalong mit den gewählten Akkorden, je ein Takt">iReal Pro</a>' : "") +
+        '<button type="button" class="btn btn-ghost" data-a="alle">Alle</button>' +
+        '<button type="button" class="btn btn-ghost" data-a="keine">Aufheben</button></div>').attr("aria-label", "Ausgewählte " + wort[1]);
+    $(raster).after($leiste);
+    if (akkordTeilenMoeglich()) $leiste.find('[data-a="teilen"]').prop("hidden", false);
+    function bild() { return bilderZusammen(wahl.map(function (n) { return karten[n].svg; })); }
+    function zeigen() {
+        wahl = wahl.filter(function (n) { return karten[n]; });
+        Object.keys(karten).forEach(function (n) {
+            var nr = wahl.indexOf(n) + 1, k = karten[n];
+            k.$karte.toggleClass("gewaehlt", nr > 0);
+            k.$knopf.text(nr ? "✓ " + nr : "Auswählen").attr("aria-pressed", nr ? "true" : "false")
+                .attr("aria-label", k.titel + (nr ? " ausgewählt, Nummer " + nr : " auswählen"));
+        });
+        $leiste.prop("hidden", !wahl.length);
+        $leiste.find("span").text(wahl.length + " " + wort[wahl.length === 1 ? 0 : 1]);
+        if (ireal && wahl.length) $leiste.find("a").attr("href", ireal(wahl));
+    }
+    $leiste.on("click", "button", function () {
+        var a = $(this).data("a");
+        if (a === "alle") { wahl = Object.keys(karten); zeigen(); }
+        if (a === "keine") { wahl = []; zeigen(); }
+        if (a === "kopieren") bildKopieren(bild(), datei + ".png", this);
+        if (a === "teilen") bildTeilen(bild(), datei + ".png", datei);
+    });
+    return {
+        leeren: function () { karten = {}; },   // Karten werden neu gezeichnet, die Wahl bleibt
+        dazu: function (name, titel, svg, $karte) {
+            var $knopf = $('<button type="button" class="btn btn-ghost waehlen"></button>');
+            var um = function () {
+                var i = wahl.indexOf(name);
+                if (i < 0) wahl.push(name); else wahl.splice(i, 1);
+                zeigen();
+            };
+            $karte.find(".alle-fuss").prepend($knopf.on("click", um));
+            $karte.children("svg").on("click", um);   // Bild antippen geht auch
+            karten[name] = { titel: titel, svg: svg, $karte: $karte, $knopf: $knopf };
+        },
+        zeigen: zeigen
+    };
+}
+
 // ---------- CAGED-Diagramm: Stufen, Moll-Zahlen, Export ----------
 // Einstellungen (Pentatonik, Leit-/Gleitton, Moll-Zahlen) merkt sich der Browser
 var CAGED_KEY = "wuerfel-caged-anzeige";
@@ -615,6 +665,7 @@ function $formenDiagramme(grund, moll, o) {
     });
     return liste;
 }
+var $formenWahl = $auswahl("#alleFormenRaster", ["Form", "Formen"], "CAGED-Formen");
 function $formenZeichnen() {
     if ($("#alleFormen").prop("hidden")) return;
     var grund = $("#formenGrund").val(), moll = $("#formenArt").val() === "moll", o = $cagedOptionen();
@@ -624,6 +675,7 @@ function $formenZeichnen() {
     $("#formenMollZahlenFeld").prop("hidden", !moll);
     $("#alleFormenTitel").text("Alle Formen: " + grund + (moll ? "m" : " Dur"));
     var $raster = $("#alleFormenRaster").empty();
+    $formenWahl.leeren();
     $formenDiagramme(grund, moll, o).forEach(function (d) {
         var titel = d.titel, svg = d.svg;
         var datei = "CAGED-" + grund.replace("#", "is") + (moll ? "m" : "") + "-" + d.datei + ".png";
@@ -634,8 +686,10 @@ function $formenZeichnen() {
             .on("click", function () { bildKopieren(svg, datei, this); });
         $karte.find('[data-tun="png"]').attr("aria-label", titel + " als PNG speichern")
             .on("click", function () { bildSpeichern(svg, datei); });
+        $formenWahl.dazu(d.datei, titel, svg, $karte);
         $raster.append($karte);
     });
+    $formenWahl.zeigen();
 }
 $("#alleFormenButton").on("click", function () {
     var $panel = $("#alleFormen"), offen = $panel.prop("hidden");
@@ -839,20 +893,23 @@ $("#lernstandReset").on("click", function () {
     $mappeAnzeigen();
 });
 
+var $akkordWahl = $auswahl("#alleAkkordeRaster", ["Akkord", "Akkorde"], "Akkorde-1-Lage", akkordeIreal);
 // Übersicht aller Akkorde der 1. Lage ein-/ausblenden; Diagramme werden beim ersten Öffnen gezeichnet
 $("#alleAkkordeButton").on("click", function () {
     var $panel = $("#alleAkkorde");
     if ($("#alleAkkordeRaster").is(":empty")) {
         Object.keys(AKKORDE).forEach(function (name) {
-            var $karte = $('<div class="alle-griff"><span class="marke" aria-hidden="true"></span>' + akkordSvg(name) +
+            var svg = akkordSvg(name), $karte = $('<div class="alle-griff"><span class="marke" aria-hidden="true"></span>' + svg +
                 '<div class="alle-fuss"><button type="button" class="btn btn-ghost">Kopieren</button>' +
                 '<span class="zaehler"></span></div></div>').data("akkord", name);
             // Jeder Akkord einzeln als Bild in die Zwischenablage (Funktion in akkorde.js;
             // ohne Zwischenablage-Zugriff wird das PNG stattdessen heruntergeladen)
             $karte.find("button").attr("aria-label", "Akkord " + name + " in die Zwischenablage kopieren")
                 .on("click", function () { akkordKopieren(name, this); });
+            $akkordWahl.dazu(name, "Akkord " + name, svg, $karte);
             $("#alleAkkordeRaster").append($karte);
         });
+        $akkordWahl.zeigen();
     }
     $lernstandAnzeigen();
     var offen = $panel.prop("hidden");
