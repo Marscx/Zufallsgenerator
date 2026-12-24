@@ -24,6 +24,7 @@
 }
 
 /* Farbe jedes Würfels (gleiche Palette wie die Timerfarben im Übe-Timer) */
+/* «--c» ist eine CSS-Variable: Knöpfe und Karten nehmen damit die Farbe ihres Würfels. */
 [data-farbe="blau"]   { --c: #4fb6ea; --c-ink: #0b1220; }
 [data-farbe="gelb"]   { --c: #f7c925; --c-ink: #0b1220; }
 [data-farbe="gruen"]  { --c: #5cc96b; --c-ink: #0b1220; }
@@ -70,6 +71,7 @@ body {
 .pick[aria-pressed="true"]::before { background: var(--c-ink); }
 
 /* ---------- Würfel-Karten ---------- */
+/* «grid»: so viele Karten nebeneinander, wie Platz haben. */
 .wuerfel { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; }
 .card {
     background: var(--panel); border-radius: 0; overflow: hidden;
@@ -208,6 +210,7 @@ body {
 .chaos-karte p { margin: 0; font-size: 1.5rem; font-weight: 500; line-height: 1.25; }
 
 :focus-visible { outline: 3px solid var(--ms-yellow); outline-offset: 3px; }
+/* Wer im System «weniger Bewegung» eingestellt hat, bekommt keine Übergänge. */
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* Übemappe */

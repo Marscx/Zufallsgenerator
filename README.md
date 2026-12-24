@@ -38,6 +38,10 @@ Violinschlüssel mit kleiner 8, wie in der Gitarrenliteratur eine Oktave höher 
 mit Hilfslinien und Vorzeichen. Das Notenbild lässt sich kopieren oder als PNG speichern (dann mit Tonnamen darunter). Der Violinschlüssel stammt
 aus der gemeinfreien Datei „GClef.svg“ von Wikimedia Commons.
 
+## Code verstehen
+
+Wie die Dateien zusammenhängen und wo man beginnt, steht in [AUFBAU.md](AUFBAU.md).
+
 ## Licence
 
 Dieses Werk ist lizenziert unter einer Creative Commons Namensnennung - Nicht-kommerziell - Weitergabe unter gleichen Bedingungen 4.0 International Lizenz.

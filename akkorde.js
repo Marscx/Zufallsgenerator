@@ -9,6 +9,8 @@
 // Die Diagramme zeigen die hohe e-Saite oben und den Sattel links –
 // wie die bisherigen Griffbilder.
 
+// Trotz des Namens steht in dieser Datei mehr als die Akkorde. Auch die CAGED-Diagramme
+// und die Notenbilder nutzen die Funktionen weiter unten: Bild erzeugen, PDF, teilen, kopieren.
 var AKKORDE = {
     "C":   { griff: "x32010", grund: 0 },
     "A":   { griff: "x02220", grund: 9 },
@@ -47,6 +49,8 @@ var FARBE = {
 };
 
 // Erzeugt das SVG eines Akkords als Text.
+// «SVG» ist eine Zeichnung in Textform: line (Linie), rect (Rechteck), circle (Kreis),
+// text. Die Teile werden hier gesammelt und am Schluss zusammengehängt.
 function akkordSvg(name) {
     var a = AKKORDE[name];
     if (!a) return "";
@@ -87,6 +91,8 @@ function akkordSvg(name) {
             continue;
         }
         var bund = parseInt(zeichen, 10);
+        // Welcher Ton klingt hier? Leere Saite + Bund, «% 12» = Rest bei Division durch 12,
+        // weil nach 12 Halbtönen derselbe Tonname wiederkommt.
         var istGrund = (LEERE_SAITEN[i] + bund) % 12 === a.grund;
         // Leere Saite: kleiner Punkt links vom Sattel, gespielter Ton: Punkt im Bund –
         // beide blau wie in den Instrumentengrafiken, der Grundton mit dickem Ring
@@ -102,12 +108,15 @@ function akkordSvg(name) {
 }
 
 // Wandelt ein Akkord-SVG in ein scharfes PNG (3-fache Auflösung) für Notiz-Apps.
+// Wird zurzeit nirgends aufgerufen.
 function akkordPng(name, faktor, typ) {
     return svgBild(akkordSvg(name), faktor, typ);
 }
 // Wandelt ein beliebiges SVG (Akkord, CAGED-Form …) in ein PNG oder JPEG.
 function svgBild(svg, faktor, typ) {
     faktor = faktor || 3;
+    // So wird aus der Zeichnung ein Foto: SVG als Bild laden, auf eine Zeichenfläche
+    // («canvas») malen, als PNG auslesen. «Promise»: Das Ergebnis kommt erst etwas später.
     return new Promise(function (fertig, fehler) {
         var bild = new Image();
         bild.onload = function () {
@@ -160,16 +169,19 @@ function svgPdf(opt) {
     })).then(function (jpegs) {
         var enc = new TextEncoder();
         var teile = [], laenge = 0, offsets = [];
+        // Ein PDF braucht am Schluss die genaue Position jedes Teils. Darum wird mitgezählt.
         function schreib(x) {
             var bytes = typeof x === "string" ? enc.encode(x) : new Uint8Array(x);
             teile.push(bytes); laenge += bytes.length;
         }
+        // Ein PDF besteht aus nummerierten «Objekten»: Seiten, Schrift, Bilder.
         function objekt(nr, kopf, strom) {
             offsets[nr] = laenge;
             schreib(nr + " 0 obj\n" + kopf + "\n");
             if (strom !== undefined) { schreib("stream\n"); schreib(strom); schreib("\nendstream\n"); }
             schreib("endobj\n");
         }
+        // Eine Textzeile in der Befehlssprache von PDF. Der Nullpunkt ist unten links.
         function text(groesse, x, y, t, grau) {
             return (grau ? "0.35 0.40 0.52 rg " : "0.04 0.07 0.13 rg ") +
                 "BT /F1 " + groesse + " Tf " + x.toFixed(2) + " " + y.toFixed(2) + " Td (" + pdfText(t) + ") Tj ET\n";
@@ -303,6 +315,7 @@ function bildSpeichern(svg, dateiname) {
         setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     });
 }
+// Kann dieses Gerät Bilder teilen?
 function akkordTeilenMoeglich() {
     return !!(navigator.canShare && navigator.canShare({ files: [new File([""], "x.png", { type: "image/png" })] }));
 }
@@ -329,6 +342,7 @@ function bildKopieren(svg, dateiname, knopf) {
         .then(function () { melden("Kopiert ✓"); })
         .catch(ersatz);
 }
+// Abkürzungen: speichern, teilen, kopieren mit einem Akkordnamen.
 function akkordSpeichern(name) { bildSpeichern(akkordSvg(name), "Akkord-" + name + ".png"); }
 function akkordTeilen(name) { bildTeilen(akkordSvg(name), "Akkord-" + name + ".png", "Akkord " + name); }
 function akkordKopieren(name, knopf) { bildKopieren(akkordSvg(name), "Akkord-" + name + ".png", knopf); }

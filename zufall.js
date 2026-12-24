@@ -1,4 +1,26 @@
+// =============================================================================
+// Würfel: das Programm hinter der Seite
+// =============================================================================
+// Reihenfolge in dieser Datei:
+//   1. Listen: woraus gewürfelt wird (Töne, Akkorde, Formen, Chaos-Karten)
+//   2. Die fünf Würfel
+//   3. Übersichten (mehrere Bilder wählen, alle CAGED-Formen)
+//   4. Lernstand, Übemappe, Übersicht der Akkorde
+// Die Zeichnungen machen andere Dateien: akkorde.js, caged.js, noten.js.
+//
+// Diese Datei benutzt «jQuery», eine Bibliothek, die das Arbeiten mit der Seite verkürzt:
+//   $("#name")            das Element mit id="name"
+//   .on("click", …)       wenn geklickt wird, tu dies
+//   .text(…)  .html(…)    Inhalt setzen (.empty() leert)
+//   .prop("hidden", …)    verstecken oder zeigen
+//   .data("x", …)         sich etwas beim Element merken
+// Ein «$» vorne an einem eigenen Namen ($akkL1, $cagedZeichnen) ist nur Gewohnheit
+// und hat keine besondere Wirkung.
+// Eine Übersicht über alle Dateien steht in AUFBAU.md.
+
 // Alle Stammtöne von E-e''
+// «var» gibt einem Wert einen Namen. [ … ] ist eine Liste, { … } ein Eintrag mit Feldern.
+// Gebraucht wird «name»; «url» ist ein Überbleibsel und wird nirgends gelesen.
 var $stTone = [
     {   name: "E",
         url: "#"  },
@@ -179,6 +201,8 @@ var $chTone = [
     ];
 
 // Akkorde der 1. Lage CAGEFD AmEmDm C7A7G7E7D7 Am7Em7Dm7 B7 Bm7
+// Gebraucht wird «name». «urlGriff» und «urlNoten» sind Adressen früherer Bilder und
+// werden nicht mehr gelesen: Die Griffe zeichnet heute akkorde.js.
 var $akkL1 = [
     {
         name: "C",
@@ -279,6 +303,8 @@ var $akkL1 = [
 ];
 
 // CAGED Akkorde Chromatik Moll Dur Moll7 Dur7
+// Bausteine für den CAGED-Würfel: Stammton + Vorzeichen + Art ("" = Dur, "m" = Moll) + Form.
+// Auch hier werden die «url»-Adressen der Formen nicht mehr gelesen (caged.js zeichnet).
 var $tonleiter = [
     {
         name: "C"
@@ -398,6 +424,8 @@ var $aufgaben = [
 ];
 // beim drücke des Knopfes: Zufällige Auswahl von 5 Stammtönen
 
+// Stammton-Würfel: fünfmal eine Zufallszahl ziehen. «Math.random()» liefert 0 bis knapp 1;
+// mal Länge der Liste und abgerundet («floor») ergibt das eine Position in der Liste.
 var $tone = [];
 //var $text = $("<h4>");
 $("#stammButtonW").on("click", function() {
@@ -446,6 +474,7 @@ function $aufdecken(wuerfel, was, an) {
 }
 // Frühere Einstellung "Noten immer zeigen" wird nicht mehr gebraucht
 try { localStorage.removeItem("wuerfel-noten-anzeige"); } catch (e) {}
+// Die Knöpfe beider Ton-Würfel verbinden: derselbe Code für "st" und "ch".
 ["st", "ch"].forEach(function (wuerfel) {
     var feld = $("#" + wuerfel + "Noten");
     var datei = (wuerfel === "st" ? "Stammtoene" : "Chromatik") + "-Noten.png";
@@ -478,7 +507,9 @@ function $akkRestAnzeigen() {
         offen ? "Noch " + offen + " von " + alle + " Akkorden im Würfel – gewusste kommen nicht mehr vor."
               : "Alle " + alle + " Akkorde gewusst! Unter „Alle Akkorde“ kannst du den Lernstand löschen und neu beginnen.");
 }
+// Der zuletzt gewürfelte Akkord.
 var $letzterAkkord = null;
+// Würfeln: Namen zeigen, Griff vorbereiten (noch versteckt), Frage «Gewusst?» einblenden.
 $("#akkLage1ButtonW").on("click", function() {
     $("#akkLeins").empty();
     $("#imgAkk").hide();
@@ -547,7 +578,9 @@ function $auswahl(raster, wort, datei, ireal) {
         '<button type="button" class="btn btn-ghost" data-a="keine">Aufheben</button></div>').attr("aria-label", "Ausgewählte " + wort[1]);
     $(raster).after($leiste);
     if (akkordTeilenMoeglich()) $leiste.find('[data-a="teilen"]').prop("hidden", false);
+    // Die gewählten Diagramme, zu einem Bild zusammengesetzt.
     function bild() { return bilderZusammen(wahl.map(function (n) { return karten[n].svg; })); }
+    // Anzeige nachführen: Nummern auf den Knöpfen, Leiste ein oder aus.
     function zeigen() {
         wahl = wahl.filter(function (n) { return karten[n]; });
         Object.keys(karten).forEach(function (n) {
@@ -567,6 +600,7 @@ function $auswahl(raster, wort, datei, ireal) {
         if (a === "kopieren") bildKopieren(bild(), datei + ".png", this);
         if (a === "teilen") bildTeilen(bild(), datei + ".png", datei);
     });
+    // Nach aussen gibt $auswahl drei Funktionen, die die Übersichten benutzen.
     return {
         leeren: function () { karten = {}; },   // Karten werden neu gezeichnet, die Wahl bleibt
         dazu: function (name, titel, svg, $karte) {
@@ -587,15 +621,18 @@ function $auswahl(raster, wort, datei, ireal) {
 // ---------- CAGED-Diagramm: Stufen, Moll-Zahlen, Export ----------
 // Einstellungen (Pentatonik, Leit-/Gleitton, Moll-Zahlen) merkt sich der Browser
 var CAGED_KEY = "wuerfel-caged-anzeige";
+// Gespeicherte Einstellungen lesen. «!!» macht aus jedem Wert true oder false.
 function $cagedOptionen() {
     var o = {};
     try { o = JSON.parse(localStorage.getItem(CAGED_KEY)) || {}; } catch (e) {}
     return { pentatonik: !!o.pentatonik, leitGleit: !!o.leitGleit, mollDurZahlen: !!o.mollDurZahlen };
 }
+// Einstellungen im Browser und in der Übemappe festhalten.
 function $cagedOptionenSpeichern(o) {
     try { localStorage.setItem(CAGED_KEY, JSON.stringify(o)); } catch (e) {}
     if (typeof $mappe !== "undefined") { $wuerfelTeil().caged = o; Mappe.merken($mappe); }
 }
+// Das Diagramm des gewürfelten Akkords als SVG (eine Zeichnung in Textform).
 function $cagedSvg() {
     var c = $("#imgCaged").data("caged");
     if (!c) return "";
@@ -603,6 +640,7 @@ function $cagedSvg() {
     o.titel = c.grund + (c.moll ? "m" : "") + ": " + c.form;
     return cagedSvg(c.grund, c.form, o);
 }
+// Schalter nachführen und das Diagramm neu zeichnen.
 function $cagedZeichnen() {
     var c = $("#imgCaged").data("caged"), o = $cagedOptionen();
     $formenZeichnen();                                            // Übersicht nutzt dieselben Einstellungen
@@ -612,10 +650,12 @@ function $cagedZeichnen() {
     $("#cagedMollZahlenFeld").prop("hidden", !(c && c.moll));     // nur bei Moll-Akkorden
     $("#imgCaged .griff-svg").html($cagedSvg());
 }
+// Dateiname zum Speichern. Aus «#» wird «is», weil «#» in Namen Ärger machen kann.
 function $cagedDateiname() {
     var c = $("#imgCaged").data("caged");
     return "CAGED-" + c.grund.replace("#", "is") + (c.moll ? "m" : "") + "-" + c.form + ".png";
 }
+// Pentatonik und Leit-/Gleitton ein- und ausschalten (Würfel und Übersicht gemeinsam).
 $("#cagedPenta, #cagedLeitGleit, #formenPenta, #formenLeitGleit").on("click", function () {
     var o = $cagedOptionen();
     if (/Penta$/.test(this.id)) o.pentatonik = !o.pentatonik; else o.leitGleit = !o.leitGleit;
@@ -628,6 +668,7 @@ $("#cagedMollZahlen, #formenMollZahlen").on("change", function () {
     $cagedOptionenSpeichern(o);
     $cagedZeichnen();
 });
+// Das Diagramm speichern, kopieren oder teilen.
 $("#cagedSpeichern").on("click", function () { bildSpeichern($cagedSvg(), $cagedDateiname()); });
 $("#cagedKopieren").on("click", function () { bildKopieren($cagedSvg(), $cagedDateiname(), this); });
 $("#cagedTeilen").on("click", function () { bildTeilen($cagedSvg(), $cagedDateiname(), $("#cagedText").text()); });
@@ -666,6 +707,7 @@ function $formenDiagramme(grund, moll, o) {
     return liste;
 }
 var $formenWahl = $auswahl("#alleFormenRaster", ["Form", "Formen"], "CAGED-Formen");
+// Übersicht neu aufbauen: pro Diagramm eine Karte mit Knöpfen.
 function $formenZeichnen() {
     if ($("#alleFormen").prop("hidden")) return;
     var grund = $("#formenGrund").val(), moll = $("#formenArt").val() === "moll", o = $cagedOptionen();
@@ -691,6 +733,7 @@ function $formenZeichnen() {
     });
     $formenWahl.zeigen();
 }
+// Übersicht ein- und ausblenden.
 $("#alleFormenButton").on("click", function () {
     var $panel = $("#alleFormen"), offen = $panel.prop("hidden");
     $panel.prop("hidden", !offen);
@@ -771,14 +814,18 @@ $("#nav5").on("click", function() { $wuerfelUmschalten(5); });
 // Pro Akkord: letzte Antwort ("ja"/"nein") und wie oft gewusst / nicht gewusst.
 // Gespeichert nur im Browser dieses Geräts (localStorage), nichts geht an einen Server.
 var LERNSTAND_KEY = "wuerfel-lernstand-akkorde1";
+// Der Lernstand sieht so aus: { "C": { ja: 3, nein: 1, zuletzt: "ja" }, … }.
+// «JSON» ist die Textform, in der er gespeichert wird.
 function $lernstandLesen() {
     try { return JSON.parse(localStorage.getItem(LERNSTAND_KEY)) || {}; } catch (e) { return {}; }
 }
+// Im Browser und in der Übemappe speichern.
 function $lernstandSchreiben(daten) {
     try { localStorage.setItem(LERNSTAND_KEY, JSON.stringify(daten)); } catch (e) { /* privater Modus: nicht speichern */ }
     $wuerfelTeil().lernstand = daten;
     Mappe.merken($mappe);
 }
+// Eine Antwort auf «Gewusst?» verbuchen.
 function $lernstandEintragen(name, gewusst) {
     var daten = $lernstandLesen();
     var e = daten[name] || { ja: 0, nein: 0 };
@@ -799,6 +846,7 @@ function $lernstandEintragen(name, gewusst) {
 // CAGED-Einstellungen. Wer eine Mappe öffnet, arbeitet mit deren Lernstand weiter
 // (z. B. mehrere Schüler/innen am selben iPad: jede/r öffnet die eigene Mappe).
 var $mappe = Mappe.laden();
+// Der Abschnitt der Würfel in der Mappe. Fehlende Teile werden ergänzt.
 function $wuerfelTeil() {
     var t = Mappe.teil($mappe, "wuerfel", function () { return { version: 1, lernstand: {}, verlauf: [], caged: {} }; });
     if (!t.lernstand || typeof t.lernstand !== "object") t.lernstand = {};
@@ -809,6 +857,7 @@ function $wuerfelTeil() {
 var $teilenMoeglich = Mappe.kannTeilen();
 var $fmtTag = function (d) { return new Date(d).toLocaleDateString("de-CH", { weekday: "short", day: "numeric", month: "short", year: "numeric" }); };
 
+// Die Zusammenfassung im Kasten «Übemappe».
 function $mappeAnzeigen() {
     var t = $wuerfelTeil(), namen = Object.keys(AKKORDE), gewusst = 0, geuebt = 0;
     namen.forEach(function (n) { var e = t.lernstand[n]; if (e) { geuebt++; if (e.zuletzt === "ja") gewusst++; } });
@@ -830,6 +879,7 @@ function $mappeUebernehmen() {
     $formenZeichnen();
     $mappeAnzeigen();
 }
+// Mappe teilen (iPad, Handy) oder als Datei speichern (Computer).
 $("#mappeTeilenBtn").text($teilenMoeglich ? "↗ Mappe teilen" : "⬇ Mappe speichern").on("click", function () {
     var knopf = this;
     function gespeichert() {
@@ -842,7 +892,9 @@ $("#mappeTeilenBtn").text($teilenMoeglich ? "↗ Mappe teilen" : "⬇ Mappe spei
     Mappe.herunterladen($mappe);
     gespeichert();
 });
+// Name in der Mappe nachführen.
 $("#mappeName").on("input", function () { $mappe.name = this.value.trim(); Mappe.merken($mappe); });
+// Mappe öffnen: Ihr Lernstand ersetzt den aktuellen (nach Rückfrage).
 $("#mappeDatei").on("change", function () {
     var datei = this.files[0];
     this.value = "";
@@ -856,6 +908,7 @@ $("#mappeDatei").on("change", function () {
         $("#mappeMeldung").text("Mappe" + ($mappe.name ? " von " + $mappe.name : "") + " geöffnet.");
     }).catch(function (err) { $("#mappeMeldung").text(err.message); });
 });
+// Leere Mappe beginnen, nach Rückfrage.
 $("#mappeNeuBtn").on("click", function () {
     var bisher = Object.keys($wuerfelTeil().lernstand).length;
     if (bisher && !confirm("Neue, leere Mappe beginnen? Der Lernstand der aktuellen Mappe wird aus diesem Browser entfernt – speichere oder teile sie vorher, wenn du sie behalten willst.")) return;
@@ -880,12 +933,14 @@ function $lernstandAnzeigen() {
     $("#lernstand").text(gewusst + " von " + namen.length + " Akkorden zuletzt gewusst · " + geuebt + " geübt");
     $akkRestAnzeigen();
 }
+// Die Knöpfe «Ja» und «Nein» nach dem Würfeln.
 $("#gewusstJa, #gewusstNein").on("click", function () {
     var name = $("#gewusst").data("akkord"), ja = this.id === "gewusstJa";
     $lernstandEintragen(name, ja);
     $("#gewusst button").prop("disabled", true);
     $("#gewusstMeldung").text(ja ? "Super! Kommt nicht mehr vor." : "Gespeichert – kommt wieder.");
 });
+// Alles vergessen, nach Rückfrage.
 $("#lernstandReset").on("click", function () {
     if (!confirm("Lernstand aller Akkorde löschen?")) return;
     $lernstandSchreiben({});
@@ -928,6 +983,7 @@ $("#alleAkkordePdf").on("click", function () { akkordePdfHerunterladen(this, $le
 // Beim Laden anzeigen, wie viele Akkorde noch im Würfel sind
 $akkRestAnzeigen();
 // Bisherigen Lernstand im Browser in die Mappe übernehmen (auch von vor der Übemappe)
+// «(function () { … })()»: Diese Funktion läuft sofort einmal beim Laden.
 (function () {
     var t = $wuerfelTeil();
     var lokal = $lernstandLesen();

@@ -9,6 +9,8 @@
 //
 // Diagramm wie die Akkorde der 1. Lage: hohe e-Saite oben, tiefe E-Saite unten.
 
+// «Tonklasse»: die 12 Halbtöne als Zahl, C = 0, C# = 1 … B (deutsch H) = 11. Die Oktave
+// spielt keine Rolle. «% 12» (Rest bei Division durch 12) springt nach 11 wieder zu 0.
 var CAGED_FORMEN = {
     // name: { grund: Tonklasse der eigenen Tonart, moll, von/bis: Bundfenster (offener Griff) }
     "C-Form":  { grund: 0,  moll: false, von: 0,  bis: 3 },
@@ -70,6 +72,7 @@ var CAGED_FARBE = {
 // (Teile unter Bund 0 werden abgeschnitten = offene Lage). Gibt { erster, bis } zurück.
 function cagedLage(grundName, formName) {
     var f = CAGED_FORMEN[formName];
+    // schieb: Um so viele Bünde wird die Form nach oben verschoben.
     var schieb = (tonklasse(grundName) - f.grund + 12) % 12;
     var von = f.von + schieb, bis = f.bis + schieb;
     if (bis < 1) { von += 12; bis += 12; }
@@ -113,6 +116,7 @@ function cagedPfad(grundName, moll, fenster) {
     var grund = tonklasse(grundName);
     var penta = moll ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9];
     var kette = moll ? 3 : 0;                     // Anfang der Kette 1–2–3 bzw. b3–4–5
+    // Halbtöne vom Grundton bis zum Ton auf Saite i im Bund. «+ 120» verhindert negative Zahlen.
     function abstand(i, bund) { return (SAITEN[i] + bund - grund + 120) % 12; }
     function inPenta(i, bund) { return penta.indexOf(abstand(i, bund)) >= 0; }
     var tone = {}, vorher = fenster.erster, hoechster = fenster.bis;
@@ -149,6 +153,7 @@ function cagedVerbunden(grundName, moll, formen) {
     }
     return null;
 }
+// Wird zurzeit nirgends aufgerufen.
 function cagedVerbundenLage(grundName, formen) {   // nur noch für Tests/Übersicht der Lagen
     return cagedVerbundenFenster(grundName, formen, true) || cagedVerbundenFenster(grundName, formen, false);
 }
@@ -232,6 +237,7 @@ function cagedSvg(grundName, formName, optionen) {
     for (var i = 0; i < 6; i++) {
         var yy = y0 + (5 - i) * dy;                         // i = 0 tief E (unten) … 5 hoch e (oben)
         for (var bund = erster; bund <= bis; bund++) {
+            // Der Abstand zum Grundton entscheidet, ob und wie der Ton gezeichnet wird.
             var abstand = (SAITEN[i] + bund - grund + 120) % 12;
             var stufe = null;
             for (var k = 0; k < stufen.length; k++) if (stufen[k][0] === abstand) stufe = stufen[k][1];
